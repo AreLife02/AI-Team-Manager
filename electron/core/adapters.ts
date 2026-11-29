@@ -93,16 +93,25 @@ export async function listModels(ctx: AdapterContext, id: ProviderId, apiKey: st
   }
 }
 
+export interface GenerateOptions {
+  system?: string;
+  json?: boolean;
+  temperature?: number;
+  maxTokens?: number;
+  timeoutMs?: number;
+}
+
 export async function generate(
   ctx: AdapterContext,
   id: ProviderId,
   apiKey: string | null,
   model: string,
   prompt: string,
-  system?: string
+  opts: GenerateOptions = {}
 ): Promise<string> {
+  const { system } = opts;
   const base = ctx.baseUrlFor(id);
-  const timeout = ctx.timeoutMs ?? 180000;
+  const timeout = opts.timeoutMs ?? ctx.timeoutMs ?? 180000;
   const json = (body: unknown, headers: Record<string, string>): RequestInit => ({
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
@@ -111,19 +120,26 @@ export async function generate(
 
   switch (id) {
     case "ollama": {
-      const data = asObj(await request(ctx, `${base}/api/generate`, json({ model, prompt, system, stream: false }, {}), timeout));
-      return String(data.response ?? "");
+      // /api/chat: sistem mesajı gerçek "system" rolüyle gider (ham /api/generate'e yapıştırılmaz).
+      const messages = [...(system ? [{ role: "system", content: system }] : []), { role: "user", content: prompt }];
+      const body: Record<string, unknown> = {
+        model, messages, stream: false, keep_alive: "30m",
+        options: { temperature: opts.temperature ?? 0.2, num_ctx: 4096, num_predict: opts.maxTokens ?? 900 }
+      };
+      if (opts.json) body.format = "json";
+      const data = asObj(await request(ctx, `${base}/api/chat`, json(body, {}), timeout));
+      return String(asObj(data.message).content ?? "");
     }
     case "anthropic": {
       const data = asObj(await request(ctx, `${base}/v1/messages`, json({
-        model, max_tokens: 4096, system, messages: [{ role: "user", content: prompt }]
+        model, max_tokens: opts.maxTokens ?? 4096, system, temperature: opts.temperature, messages: [{ role: "user", content: prompt }]
       }, { "x-api-key": apiKey ?? "", "anthropic-version": "2023-06-01" }), timeout));
       return asArr(data.content).map(asObj).filter(b => b.type === "text").map(b => String(b.text)).join("");
     }
     case "openai":
     case "deepseek": {
       const messages = [...(system ? [{ role: "system", content: system }] : []), { role: "user", content: prompt }];
-      const data = asObj(await request(ctx, `${base}/chat/completions`, json({ model, messages }, { Authorization: `Bearer ${apiKey ?? ""}` }), timeout));
+      const data = asObj(await request(ctx, `${base}/chat/completions`, json({ model, messages, temperature: opts.temperature, max_tokens: opts.maxTokens }, { Authorization: `Bearer ${apiKey ?? ""}` }), timeout));
       const choice = asObj(asArr(data.choices)[0]);
       return String(asObj(choice.message).content ?? "");
     }

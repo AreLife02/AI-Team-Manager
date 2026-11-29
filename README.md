@@ -8,7 +8,8 @@ A free-first Windows desktop workspace for coordinating AI assistants and a loca
 - Durum, sağlayıcıya yapılan **gerçek bir model listesi isteğiyle** belirlenir. API anahtarı yoksa model "Anahtar yok" görünür; anahtar reddedilirse "Anahtar geçersiz", sunucuya ulaşılamazsa "Ulaşılamıyor" görünür. Hiçbir model varsayımla "çalışıyor" gösterilmez.
 - API anahtarları yalnızca Electron `safeStorage` (Windows DPAPI) ile şifrelenerek kullanıcı veri klasörüne yazılır. Şifreleme kullanılamıyorsa anahtar kaydedilmez. Anahtar arayüze geri gönderilmez.
 - Model adları sağlayıcıdan listelenir ve seçilebilir; sabit/uydurma model adı kullanılmaz.
-- Henüz **yok**: görev yöneticisi, modeller arası aktarım, kalıcı proje hafızası, GitHub / MC Auto Base Finder entegrasyonu.
+- **Qwen yazılım mühendisi (Aşama 1.5):** Qwen artık ham sohbet değil; `electron/core/roles.ts` içindeki mühendis rolü gerçek `system` mesajı olarak gider. Görev merkezi her görevi **analiz → plan → adım adım uygulama → gereksinim doğrulama** hattından geçirir (`electron/core/agent.ts`). "Tamamlandı" kararını model vermez; kod tarafındaki kapılar verir: tüm adımlar kalite kontrolünden geçmeli, her gereksinim çözümde kanıtlanmalı, kod gerekiyorsa gerçek kod bloğu olmalı, yer tutucu (TODO, ...) ve "çalıştırdım/test ettim" iddiası olmamalı. Geçmezse durum "İnceleme gerekli" olur ve nedenleri listelenir. Görevler `tasks.json` içinde kalıcıdır.
+- Henüz **yok**: modeller arası aktarım, kalıcı proje hafızası, GitHub / MC Auto Base Finder entegrasyonu.
 - Web sohbet sitelerini açıp manuel prompt kopyalama akışı hâlâ mevcuttur.
 
 ## Requirements

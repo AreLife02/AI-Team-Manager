@@ -3,6 +3,9 @@ import path from "node:path";
 import { KeyStore } from "./core/keystore";
 import { ProviderManager } from "./core/manager";
 import { PROVIDERS } from "./core/adapters";
+import { TaskService, TaskStore } from "./core/tasks";
+import { createQwenLlm, qwenModelName } from "./core/qwen";
+import { ENGINEER_SYSTEM } from "./core/roles";
 import type { GenerateRequest, ProviderId } from "./core/types";
 
 const isDev = !app.isPackaged;
@@ -40,6 +43,7 @@ ipcMain.handle("external:open", async (_event, url: unknown) => {
 });
 
 let manager: ProviderManager;
+let tasks: TaskService;
 
 function providerId(value: unknown): ProviderId {
   const found = PROVIDERS.find(p => p.id === value);
@@ -68,6 +72,28 @@ ipcMain.handle("providers:generate", (_e, req: unknown) => {
     model: typeof r.model === "string" ? r.model : undefined
   });
 });
+function taskId(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9a-f-]{36}$/i.test(value)) throw new Error("Geçersiz görev kimliği.");
+  return value;
+}
+
+ipcMain.handle("tasks:list", () => tasks.list());
+ipcMain.handle("tasks:create", (_e, input: unknown) => {
+  const i = input as { project?: unknown; title?: unknown; description?: unknown } | null;
+  if (!i || typeof i.title !== "string" || typeof i.description !== "string") throw new Error("Geçersiz görev.");
+  return tasks.create({ project: typeof i.project === "string" ? i.project : "", title: i.title, description: i.description });
+});
+ipcMain.handle("tasks:start", async (_e, id: unknown) => {
+  // Başlatmadan önce Ollama'yı gerçekten doğrula; bağlı değilse görev "çalışıyor" gösterilmez.
+  await manager.refresh("ollama");
+  return tasks.start(taskId(id));
+});
+ipcMain.handle("qwen:ask", (_e, prompt: unknown) => {
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 8000) throw new Error("İstek boş veya çok uzun.");
+  return manager.generate({ provider: "ollama", prompt, system: ENGINEER_SYSTEM, temperature: 0.2, timeoutMs: 600_000 });
+});
+ipcMain.handle("tasks:cancel", (_e, id: unknown) => tasks.cancel(taskId(id)));
+ipcMain.handle("tasks:remove", (_e, id: unknown) => tasks.remove(taskId(id)));
 ipcMain.handle("providers:encryptionAvailable", () => safeStorage.isEncryptionAvailable());
 
 app.whenReady().then(() => {
@@ -77,6 +103,12 @@ app.whenReady().then(() => {
     decrypt: data => safeStorage.decryptString(data)
   });
   manager = new ProviderManager(store);
+  tasks = new TaskService({
+    store: new TaskStore(path.join(app.getPath("userData"), "tasks.json")),
+    llm: createQwenLlm(manager),
+    modelName: () => qwenModelName(manager),
+    emit: task => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send("tasks:changed", task); }
+  });
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

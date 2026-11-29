@@ -24,7 +24,7 @@ before(async () => {
       const authed = req.headers["x-api-key"] === GOOD_KEY || req.headers["authorization"] === `Bearer ${GOOD_KEY}` || req.headers["x-goog-api-key"] === GOOD_KEY;
 
       if (url.startsWith("/ollama/api/tags")) return send(200, { models: [{ name: "qwen2.5:3b", size: 1 }] });
-      if (url.startsWith("/ollama/api/generate")) return send(200, { response: "merhaba-ollama" });
+      if (url.startsWith("/ollama/api/chat")) return send(200, { message: { role: "assistant", content: "merhaba-ollama" } });
       if (url.startsWith("/ollama-empty/api/tags")) return send(200, { models: [] });
       if (url.startsWith("/limited/")) return send(429, { error: "rate" });
 

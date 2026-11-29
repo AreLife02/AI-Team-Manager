@@ -25,6 +25,11 @@ export interface GenerateRequest {
   prompt: string;
   system?: string;
   model?: string;
+  /** Çıktının geçerli JSON olması istenir (Ollama'da format:"json" ile zorlanır). */
+  json?: boolean;
+  temperature?: number;
+  maxTokens?: number;
+  timeoutMs?: number;
 }
 
 export interface GenerateResult {

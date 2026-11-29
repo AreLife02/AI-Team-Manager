@@ -120,7 +120,9 @@ export class ProviderManager {
     if (!/^[a-zA-Z0-9._:\/-]+$/.test(model)) throw new ProviderError("Geçersiz model adı.", "error");
 
     const started = Date.now();
-    const text = await generate(this.ctx, req.provider, key, model, req.prompt, req.system);
+    const text = await generate(this.ctx, req.provider, key, model, req.prompt, {
+      system: req.system, json: req.json, temperature: req.temperature, maxTokens: req.maxTokens, timeoutMs: req.timeoutMs
+    });
     return { provider: req.provider, model, text, durationMs: Date.now() - started };
   }
 
