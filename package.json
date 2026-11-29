@@ -6,10 +6,11 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && electron-builder",
+    "dev:desktop": "tsc -p tsconfig.electron.json && concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "build": "npm run typecheck && npm run build:web && tsc -p tsconfig.electron.json && electron-builder",
     "build:web": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --pretty"
+    "typecheck": "tsc -b --pretty && tsc -p tsconfig.electron.json --noEmit"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -29,7 +30,7 @@
     "wait-on": "^8.0.1"
   },
   "build": {
-    "appId": "com.arel​​ife.aiteammanager",
+    "appId": "com.arel​ife.aiteammanager",
     "productName": "AI Team Manager",
     "directories": { "output": "release" },
     "files": ["dist/**/*", "dist-electron/**/*", "package.json"],
