@@ -28,7 +28,14 @@ function createWindow() {
   });
 }
 
-ipcMain.handle("external:open", async (_event, url: unknown) => {\n  if (typeof url !== "string") throw new Error("Geçersiz bağlantı.");\n  const parsed = new URL(url);\n  if (parsed.protocol !== "https:") throw new Error("Yalnızca HTTPS bağlantıları açılabilir.");\n  await shell.openExternal(parsed.toString());\n});\n\nipcMain.handle("ollama:status", async () => {
+ipcMain.handle("external:open", async (_event, url: unknown) => {
+  if (typeof url !== "string") throw new Error("Geçersiz bağlantı.");
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:") throw new Error("Yalnızca HTTPS bağlantıları açılabilir.");
+  await shell.openExternal(parsed.toString());
+});
+
+ipcMain.handle("ollama:status", async () => {
   try {
     const response = await fetch("http://127.0.0.1:11434/api/tags", {
       signal: AbortSignal.timeout(2500)
