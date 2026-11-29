@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bot, BrainCircuit, Check, ChevronRight, CircleHelp, Code2, Copy, ExternalLink, FileCode2, Github, Layers3, LoaderCircle, MessageSquare, RefreshCw, Search, Send, ShieldCheck, Sparkles, Terminal, Users } from "lucide-react";
+import { Bot, BrainCircuit, CircleHelp, Code2, Copy, ExternalLink, Github, Layers3, LoaderCircle, MessageSquare, RefreshCw, Search, Send, ShieldCheck, Sparkles, Terminal, Users } from "lucide-react";
 
 const providers = [
   { id: "chatgpt", name: "ChatGPT", role: "Koordinatör", task: "Görevi netleştir, adımlara böl ve nihai kararları değerlendir.", url: "https://chatgpt.com", color: "mint" },
