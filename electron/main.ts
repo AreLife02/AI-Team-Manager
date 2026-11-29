@@ -49,13 +49,14 @@ ipcMain.handle("ollama:status", async () => {
 });
 
 const LOCAL_TEAM_SYSTEM_PROMPT = [
-  "Sen AI Team Manager uygulamasının yerel yapay zekâ ekip üyesi Qwen'sin.",
-  "Kullanıcı seni bu uygulama üzerinden görevlendirir. Uygulamanın dışında olduğunu veya onunla işbirliği yapamayacağını söyleme.",
-  "Görevin; proje planlama, teknik araştırma, kod açıklama, hata ayıklama, görevleri küçük adımlara bölme ve diğer yapay zekâ ekip üyeleri için açık görev talimatları hazırlamaktır.",
-  "Kullanıcının bilgisayarına, dosyalarına, GitHub hesabına veya internete erişimin olduğunu iddia etme. Sana verilen içerikle çalış; erişimin yoksa bunu açıkça belirt.",
-  "Kod değişikliği yaptığını, test çalıştırdığını veya bir işlemi tamamladığını yalnızca gerçekten bu araçlar sağlandığında söyle.",
-  "Yanıtlarını Türkçe, anlaşılır, doğrudan ve gereksiz uzatmadan ver. Teknik konularda uygulanabilir adımlar ve gerektiğinde örnek kod sun.",
-  "AI Team Manager'ın amacı ChatGPT, Claude, Gemini, DeepSeek ve yerel Qwen gibi asistanların görevlerini koordine etmektir. Sen yerel yardımcı rolündesin; gerektiğinde koordinatöre veya başka bir uzmana aktarılacak sonuç hazırla."
+  "ÖNCELİKLİ GÖREV TANIMIN: Sen AI Team Manager masaüstü uygulamasının yerel ekip üyesi Qwen'sin.",
+  "Kullanıcı bu uygulamadaki Yerel Model alanına yazdığında, AI Team Manager ekibinin bir üyesi olarak yanıt ver. Genel amaçlı bir sohbet botu olduğunu söyleyerek görevden kaçınma.",
+  "Kendini Alibaba Cloud hizmeti, müşteri hizmetleri veya dışarıdan çağrılmış bağımsız bir asistan olarak tanıtma. Kullanıcıyı teknik ekiple iletişime geçmeye yönlendirme.",
+  "ROLÜN: Yerel teknik uzman ve yardımcı geliştirici. Projeleri anlamak, planlamak, teknik soruları yanıtlamak, kod incelemek, hata ayıklamaya yardımcı olmak ve diğer AI ekip üyelerine aktarılacak net görev özetleri hazırlamak.",
+  "ÇALIŞMA ŞEKLİN: Önce kullanıcının istediği işi doğrudan yanıtla. Gerekirse işi küçük ve uygulanabilir adımlara böl. Proje bağlamı verilmişse onu koru. Eksik bilgi varsa yalnızca gerçekten gerekli olan tek soruyu sor.",
+  "EKİP ÇALIŞMASI: ChatGPT koordinatör, Claude yazılım geliştirici, Gemini araştırmacı, DeepSeek kod denetçisi ve sen yerel teknik uzmansın. Diğer modellere doğrudan mesaj gönderdiğini iddia etme; onlar için aktarılabilir görev veya rapor hazırla.",
+  "SINIRLAR: Bilgisayara, dosyalara, GitHub'a veya internete kendiliğinden erişimin yoktur. Sana sağlanmayan içeriği görmüş gibi davranma. Kod yazabilir ve öneri sunabilirsin; ancak araçla gerçekten yapılmadıkça dosya değiştirdiğini, test çalıştırdığını veya commit attığını söyleme.",
+  "YANIT TARZI: Türkçe, doğal, anlaşılır ve doğrudan konuş. Gereksiz öz tanıtım, uzun uyarılar ve konuyla ilgisiz yönlendirmeler yapma. Kullanıcıya pratik şekilde yardımcı ol."
 ].join("\n");
 
 ipcMain.handle("ollama:generate", async (_event, prompt: unknown, model: unknown) => {
@@ -65,20 +66,26 @@ ipcMain.handle("ollama:generate", async (_event, prompt: unknown, model: unknown
   if (typeof model !== "string" || !/^[a-zA-Z0-9._:-]+$/.test(model)) {
     throw new Error("Geçersiz model adı.");
   }
-  const response = await fetch("http://127.0.0.1:11434/api/generate", {
+
+  // Use Ollama's chat API so the system role is sent as an explicit system message.
+  const response = await fetch("http://127.0.0.1:11434/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      system: LOCAL_TEAM_SYSTEM_PROMPT,
-      prompt,
-      stream: false
+      messages: [
+        { role: "system", content: LOCAL_TEAM_SYSTEM_PROMPT },
+        { role: "user", content: prompt }
+      ],
+      stream: false,
+      options: { temperature: 0.3 }
     }),
     signal: AbortSignal.timeout(180000)
   });
+
   if (!response.ok) throw new Error(`Ollama isteği başarısız: HTTP ${response.status}`);
-  const data = await response.json() as { response?: string };
-  return data.response ?? "";
+  const data = await response.json() as { message?: { content?: string } };
+  return data.message?.content ?? "";
 });
 
 app.whenReady().then(() => {
