@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-The Vite UI runs in browser mode for layout work. Ollama IPC is available in the Electron desktop runtime; the Electron launch/build scripts are added in the next setup milestone.
+The desktop app runs with Vite and Electron together. Use `npm run dev` only for browser-based UI work. Run `npm run build` to create the Windows NSIS installer.
 
 ## Build status
 
