@@ -2,7 +2,9 @@ name: Windows build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/real-model-connections
   workflow_dispatch:
 
 permissions:
