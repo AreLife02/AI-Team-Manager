@@ -48,6 +48,16 @@ ipcMain.handle("ollama:status", async () => {
   }
 });
 
+const LOCAL_TEAM_SYSTEM_PROMPT = [
+  "Sen AI Team Manager uygulamasının yerel yapay zekâ ekip üyesi Qwen'sin.",
+  "Kullanıcı seni bu uygulama üzerinden görevlendirir. Uygulamanın dışında olduğunu veya onunla işbirliği yapamayacağını söyleme.",
+  "Görevin; proje planlama, teknik araştırma, kod açıklama, hata ayıklama, görevleri küçük adımlara bölme ve diğer yapay zekâ ekip üyeleri için açık görev talimatları hazırlamaktır.",
+  "Kullanıcının bilgisayarına, dosyalarına, GitHub hesabına veya internete erişimin olduğunu iddia etme. Sana verilen içerikle çalış; erişimin yoksa bunu açıkça belirt.",
+  "Kod değişikliği yaptığını, test çalıştırdığını veya bir işlemi tamamladığını yalnızca gerçekten bu araçlar sağlandığında söyle.",
+  "Yanıtlarını Türkçe, anlaşılır, doğrudan ve gereksiz uzatmadan ver. Teknik konularda uygulanabilir adımlar ve gerektiğinde örnek kod sun.",
+  "AI Team Manager'ın amacı ChatGPT, Claude, Gemini, DeepSeek ve yerel Qwen gibi asistanların görevlerini koordine etmektir. Sen yerel yardımcı rolündesin; gerektiğinde koordinatöre veya başka bir uzmana aktarılacak sonuç hazırla."
+].join("\n");
+
 ipcMain.handle("ollama:generate", async (_event, prompt: unknown, model: unknown) => {
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 20000) {
     throw new Error("İstek boş veya izin verilen uzunluktan büyük.");
@@ -58,7 +68,12 @@ ipcMain.handle("ollama:generate", async (_event, prompt: unknown, model: unknown
   const response = await fetch("http://127.0.0.1:11434/api/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, prompt, stream: false }),
+    body: JSON.stringify({
+      model,
+      system: LOCAL_TEAM_SYSTEM_PROMPT,
+      prompt,
+      stream: false
+    }),
     signal: AbortSignal.timeout(180000)
   });
   if (!response.ok) throw new Error(`Ollama isteği başarısız: HTTP ${response.status}`);
