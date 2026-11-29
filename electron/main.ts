@@ -1,5 +1,9 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, safeStorage, shell } from "electron";
 import path from "node:path";
+import { KeyStore } from "./core/keystore";
+import { ProviderManager } from "./core/manager";
+import { PROVIDERS } from "./core/adapters";
+import type { GenerateRequest, ProviderId } from "./core/types";
 
 const isDev = !app.isPackaged;
 
@@ -35,38 +39,44 @@ ipcMain.handle("external:open", async (_event, url: unknown) => {
   await shell.openExternal(parsed.toString());
 });
 
-ipcMain.handle("ollama:status", async () => {
-  try {
-    const response = await fetch("http://127.0.0.1:11434/api/tags", {
-      signal: AbortSignal.timeout(2500)
-    });
-    if (!response.ok) return { connected: false, models: [], error: `Ollama HTTP ${response.status}` };
-    const data = await response.json() as { models?: Array<{ name: string; size: number }> };
-    return { connected: true, models: data.models ?? [] };
-  } catch {
-    return { connected: false, models: [], error: "Ollama bulunamadı. Ollama'nın açık olduğundan emin ol." };
-  }
-});
+let manager: ProviderManager;
 
-ipcMain.handle("ollama:generate", async (_event, prompt: unknown, model: unknown) => {
-  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 20000) {
-    throw new Error("İstek boş veya izin verilen uzunluktan büyük.");
-  }
-  if (typeof model !== "string" || !/^[a-zA-Z0-9._:-]+$/.test(model)) {
-    throw new Error("Geçersiz model adı.");
-  }
-  const response = await fetch("http://127.0.0.1:11434/api/generate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, prompt, stream: false }),
-    signal: AbortSignal.timeout(180000)
-  });
-  if (!response.ok) throw new Error(`Ollama isteği başarısız: HTTP ${response.status}`);
-  const data = await response.json() as { response?: string };
-  return data.response ?? "";
+function providerId(value: unknown): ProviderId {
+  const found = PROVIDERS.find(p => p.id === value);
+  if (!found) throw new Error("Bilinmeyen sağlayıcı.");
+  return found.id;
+}
+
+ipcMain.handle("providers:list", () => manager.list());
+ipcMain.handle("providers:refresh", (_e, id: unknown) => id === undefined ? manager.refreshAll() : manager.refresh(providerId(id)));
+ipcMain.handle("providers:setKey", (_e, id: unknown, key: unknown) => {
+  if (typeof key !== "string" || key.length > 500) throw new Error("Geçersiz API anahtarı.");
+  return manager.setKey(providerId(id), key);
 });
+ipcMain.handle("providers:clearKey", (_e, id: unknown) => manager.clearKey(providerId(id)));
+ipcMain.handle("providers:setModel", (_e, id: unknown, model: unknown) => {
+  if (typeof model !== "string") throw new Error("Geçersiz model.");
+  return manager.setModel(providerId(id), model);
+});
+ipcMain.handle("providers:generate", (_e, req: unknown) => {
+  const r = req as Partial<GenerateRequest> | null;
+  if (!r || typeof r.prompt !== "string") throw new Error("Geçersiz istek.");
+  return manager.generate({
+    provider: providerId(r.provider),
+    prompt: r.prompt,
+    system: typeof r.system === "string" ? r.system : undefined,
+    model: typeof r.model === "string" ? r.model : undefined
+  });
+});
+ipcMain.handle("providers:encryptionAvailable", () => safeStorage.isEncryptionAvailable());
 
 app.whenReady().then(() => {
+  const store = new KeyStore(path.join(app.getPath("userData"), "provider-keys.json"), {
+    isAvailable: () => safeStorage.isEncryptionAvailable(),
+    encrypt: plain => safeStorage.encryptString(plain),
+    decrypt: data => safeStorage.decryptString(data)
+  });
+  manager = new ProviderManager(store);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

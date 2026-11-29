@@ -2,13 +2,14 @@
 
 A free-first Windows desktop workspace for coordinating AI assistants and a local Ollama model.
 
-## Current prototype
+## Durum (Aşama 1: gerçek model bağlantıları)
 
-- Role-specific task prompts for ChatGPT, Claude, Gemini and DeepSeek.
-- Opens each provider's official chat website; the user manually sends prompts and brings responses back.
-- Connects to a local Ollama server through Electron's main process.
-- Detects installed local models and can send a prompt to the first detected model.
-- No provider passwords, cookies, browser automation, paid API keys or subscription bypasses.
+- **Qwen / Ollama** (yerel, anahtarsız), **Claude** (Anthropic API), **ChatGPT** (OpenAI API), **Gemini** (Google AI API) ve **DeepSeek** API adaptörleri `electron/core/` altında.
+- Durum, sağlayıcıya yapılan **gerçek bir model listesi isteğiyle** belirlenir. API anahtarı yoksa model "Anahtar yok" görünür; anahtar reddedilirse "Anahtar geçersiz", sunucuya ulaşılamazsa "Ulaşılamıyor" görünür. Hiçbir model varsayımla "çalışıyor" gösterilmez.
+- API anahtarları yalnızca Electron `safeStorage` (Windows DPAPI) ile şifrelenerek kullanıcı veri klasörüne yazılır. Şifreleme kullanılamıyorsa anahtar kaydedilmez. Anahtar arayüze geri gönderilmez.
+- Model adları sağlayıcıdan listelenir ve seçilebilir; sabit/uydurma model adı kullanılmaz.
+- Henüz **yok**: görev yöneticisi, modeller arası aktarım, kalıcı proje hafızası, GitHub / MC Auto Base Finder entegrasyonu.
+- Web sohbet sitelerini açıp manuel prompt kopyalama akışı hâlâ mevcuttur.
 
 ## Requirements
 
@@ -24,12 +25,12 @@ npm install
 npm run dev
 ```
 
-The desktop app runs with Vite and Electron together. Use `npm run dev` only for browser-based UI work. Run `npm run build` to create the Windows NSIS installer.
+Testler: `npm test` (sahte HTTP sunucusuyla adaptörleri ve anahtar deposunu sınar, gerçek API anahtarı gerekmez). The desktop app runs with Vite and Electron together. Use `npm run dev` only for browser-based UI work. Run `npm run build` to create the Windows NSIS installer.
 
 ## Build status
 
-This is the initial scaffold. The Windows installer workflow, persistent project/task history, response comparison and multi-model orchestration are not implemented yet.
+Windows installer CI mevcut. Kalıcı proje/görev geçmişi, yanıt karşılaştırma ve çok modelli orkestrasyon henüz uygulanmadı.
 
 ## Privacy
 
-The app does not collect credentials for AI provider websites. Prompts are copied or opened by the user. Local Ollama requests are sent to `127.0.0.1:11434`.
+Sohbet sitelerinin parolaları toplanmaz. API anahtarları yalnızca yerelde şifreli saklanır ve sadece ilgili sağlayıcının resmi API adresine gönderilir. Yerel Ollama istekleri `127.0.0.1:11434` adresine gider.
