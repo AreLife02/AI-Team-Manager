@@ -30,7 +30,7 @@
     "wait-on": "^8.0.1"
   },
   "build": {
-    "appId": "com.arel​ife.aiteammanager",
+    "appId": "com.arelife.aiteammanager",
     "productName": "AI Team Manager",
     "directories": { "output": "release" },
     "files": ["dist/**/*", "dist-electron/**/*", "package.json"],
